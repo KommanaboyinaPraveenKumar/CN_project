@@ -1,0 +1,35 @@
+
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>HTTP/2 vs HTTP/3 Performance Report</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+                .container { max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; }
+                h1 { color: #333; border-bottom: 3px solid #4CAF50; padding-bottom: 10px; }
+                h2 { color: #555; margin-top: 30px; }
+                table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+                th { background-color: #4CAF50; color: white; }
+                tr:hover { background-color: #f5f5f5; }
+                .metric { font-weight: bold; color: #4CAF50; }
+                .winner { background-color: #d4edda; }
+                .recommendation { background: #e7f3ff; padding: 15px; margin: 10px 0; border-left: 4px solid #2196F3; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <h1>HTTP/2 vs HTTP/3 Performance Analysis Report</h1>
+                <p><strong>Generated:</strong> 20251207_084822</p>
+                
+                <h2>Summary</h2>
+                <p><strong>HTTP/3 Wins:</strong> 8</p>
+                <p><strong>HTTP/2 Wins:</strong> 7</p>
+                <p><strong>Average Latency Improvement:</strong> -4.65%</p>
+                
+                <h2>Recommendations</h2>
+        <div class="recommendation">• HTTP/3 outperforms HTTP/2 in most metrics for the tested URLs.</div><div class="recommendation">• Monitor QUIC connection stability for production workloads.</div><div class="recommendation">• Test with varying network conditions (packet loss, jitter) for comprehensive analysis.</div>
+            </div>
+        </body>
+        </html>
+        

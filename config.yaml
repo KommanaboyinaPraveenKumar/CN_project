@@ -1,0 +1,23 @@
+test_config:
+  urls:
+    - "https://cloudflare-quic.com"
+    - "https://www.google.com"
+    - "https://www.facebook.com"
+  
+  iterations: 10
+  timeout: 30
+  concurrent_requests: 5
+  
+  metrics:
+    - latency
+    - ttfb  # Time to First Byte
+    - download_time
+    - connection_time
+    - dns_resolution_time
+    - ssl_handshake_time
+    - throughput
+
+output:
+  directory: "./results"
+  format: ["json", "csv", "html"]
+  generate_graphs: true

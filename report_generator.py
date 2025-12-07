@@ -4,6 +4,8 @@ from datetime import datetime
 import matplotlib.pyplot as plt
 import pandas as pd
 from typing import Dict
+import seaborn as sns
+
 
 class ReportGenerator:
     def __init__(self, output_config):
@@ -13,35 +15,33 @@ class ReportGenerator:
     
     def generate_reports(self, results: Dict, analysis: Dict):
         """Generate all configured report formats"""
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        
         if 'json' in self.config['format']:
-            self._generate_json_report(results, analysis, timestamp)
+            self._generate_json_report(results, analysis)
         
         if 'csv' in self.config['format']:
-            self._generate_csv_report(results, timestamp)
+            self._generate_csv_report(results)
         
         if 'html' in self.config['format']:
-            self._generate_html_report(results, analysis, timestamp)
+            self._generate_html_report(results, analysis)
         
         if self.config.get('generate_graphs', False):
-            self._generate_graphs(results, analysis, timestamp)
+            self._generate_graphs(results, analysis)
     
-    def _generate_json_report(self, results: Dict, analysis: Dict, timestamp: str):
+    def _generate_json_report(self, results: Dict, analysis: Dict):
         """Generate JSON report"""
         report = {
             'results': results,
             'analysis': analysis,
-            'timestamp': timestamp
+            'timestamp': datetime.now().isoformat()
         }
         
-        filepath = os.path.join(self.output_dir, f'report_{timestamp}.json')
+        filepath = os.path.join(self.output_dir, 'report.json')
         with open(filepath, 'w') as f:
             json.dump(report, f, indent=2)
         
-        print(f"  ✓ JSON report saved: {filepath}")
+        print(f"  [OK] JSON report saved: {filepath}")
     
-    def _generate_csv_report(self, results: Dict, timestamp: str):
+    def _generate_csv_report(self, results: Dict):
         """Generate CSV report"""
         data = []
         
@@ -53,22 +53,36 @@ class ReportGenerator:
                             'protocol': protocol.upper(),
                             'url': url,
                             'metric': metric_name,
-                            'mean': metric_data['mean'],
-                            'median': metric_data['median'],
-                            'min': metric_data['min'],
-                            'max': metric_data['max'],
-                            'stdev': metric_data['stdev'],
-                            'p95': metric_data['p95'],
-                            'p99': metric_data['p99']
+                            'mean': metric_data.get('mean', 0),
+                            'median': metric_data.get('median', 0),
+                            'min': metric_data.get('min', 0),
+                            'max': metric_data.get('max', 0),
+                            'stdev': metric_data.get('stdev', 0),
+                            'p95': metric_data.get('p95', 0),
+                            'p99': metric_data.get('p99', 0)
+                        })
+                    elif isinstance(metric_data, (int, float)):
+                        # Handle simple numeric metrics like success_rate
+                        data.append({
+                            'protocol': protocol.upper(),
+                            'url': url,
+                            'metric': metric_name,
+                            'mean': metric_data,
+                            'median': 0,
+                            'min': 0,
+                            'max': 0,
+                            'stdev': 0,
+                            'p95': 0,
+                            'p99': 0
                         })
         
         df = pd.DataFrame(data)
-        filepath = os.path.join(self.output_dir, f'report_{timestamp}.csv')
+        filepath = os.path.join(self.output_dir, 'report.csv')
         df.to_csv(filepath, index=False)
         
-        print(f"  ✓ CSV report saved: {filepath}")
+        print(f"  [OK] CSV report saved: {filepath}")
     
-    def _generate_html_report(self, results: Dict, analysis: Dict, timestamp: str):
+    def _generate_html_report(self, results: Dict, analysis: Dict):
         """Generate HTML report"""
         html_content = f"""
         <!DOCTYPE html>
@@ -92,7 +106,7 @@ class ReportGenerator:
         <body>
             <div class="container">
                 <h1>HTTP/2 vs HTTP/3 Performance Analysis Report</h1>
-                <p><strong>Generated:</strong> {timestamp}</p>
+                <p><strong>Generated:</strong> {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}</p>
                 
                 <h2>Summary</h2>
                 <p><strong>HTTP/3 Wins:</strong> {analysis['summary'].get('http3_wins', 0)}</p>
@@ -111,69 +125,109 @@ class ReportGenerator:
         </html>
         """
         
-        filepath = os.path.join(self.output_dir, f'report_{timestamp}.html')
+        filepath = os.path.join(self.output_dir, 'report.html')
         with open(filepath, 'w') as f:
             f.write(html_content)
         
-        print(f"  ✓ HTML report saved: {filepath}")
+        print(f"  [OK] HTML report saved: {filepath}")
     
-    def _generate_graphs(self, results: Dict, analysis: Dict, timestamp: str):
-        """Generate performance comparison graphs"""
-        # Latency comparison
-        fig, axes = plt.subplots(2, 2, figsize=(15, 10))
-        fig.suptitle('HTTP/2 vs HTTP/3 Performance Comparison', fontsize=16)
-        
-        # Extract data for plotting
-        urls = list(results['http2'].keys())
-        
-        # Latency
-        h2_latencies = [results['http2'][url]['latencies']['mean'] for url in urls]
-        h3_latencies = [results['http3'][url]['latencies']['mean'] for url in urls]
-        
-        axes[0, 0].bar(range(len(urls)), h2_latencies, alpha=0.7, label='HTTP/2')
-        axes[0, 0].bar(range(len(urls)), h3_latencies, alpha=0.7, label='HTTP/3')
-        axes[0, 0].set_title('Average Latency (ms)')
-        axes[0, 0].set_xlabel('URLs')
-        axes[0, 0].set_ylabel('Latency (ms)')
-        axes[0, 0].legend()
-        
-        # Throughput
-        h2_throughput = [results['http2'][url]['throughput']['mean'] for url in urls]
-        h3_throughput = [results['http3'][url]['throughput']['mean'] for url in urls]
-        
-        axes[0, 1].bar(range(len(urls)), h2_throughput, alpha=0.7, label='HTTP/2')
-        axes[0, 1].bar(range(len(urls)), h3_throughput, alpha=0.7, label='HTTP/3')
-        axes[0, 1].set_title('Average Throughput (Mbps)')
-        axes[0, 1].set_xlabel('URLs')
-        axes[0, 1].set_ylabel('Throughput (Mbps)')
-        axes[0, 1].legend()
-        
-        # TTFB
-        h2_ttfb = [results['http2'][url]['ttfb']['mean'] for url in urls]
-        h3_ttfb = [results['http3'][url]['ttfb']['mean'] for url in urls]
-        
-        axes[1, 0].bar(range(len(urls)), h2_ttfb, alpha=0.7, label='HTTP/2')
-        axes[1, 0].bar(range(len(urls)), h3_ttfb, alpha=0.7, label='HTTP/3')
-        axes[1, 0].set_title('Time to First Byte (ms)')
-        axes[1, 0].set_xlabel('URLs')
-        axes[1, 0].set_ylabel('TTFB (ms)')
-        axes[1, 0].legend()
-        
-        # Success Rate
-        h2_success = [results['http2'][url]['success_rate'] for url in urls]
-        h3_success = [results['http3'][url]['success_rate'] for url in urls]
-        
-        axes[1, 1].bar(range(len(urls)), h2_success, alpha=0.7, label='HTTP/2')
-        axes[1, 1].bar(range(len(urls)), h3_success, alpha=0.7, label='HTTP/3')
-        axes[1, 1].set_title('Success Rate (%)')
-        axes[1, 1].set_xlabel('URLs')
-        axes[1, 1].set_ylabel('Success Rate (%)')
-        axes[1, 1].legend()
-        
-        plt.tight_layout()
-        
-        filepath = os.path.join(self.output_dir, f'performance_graphs_{timestamp}.png')
-        plt.savefig(filepath, dpi=300, bbox_inches='tight')
-        plt.close()
-        
-        print(f"  ✓ Performance graphs saved: {filepath}")
+    def _generate_graphs(self, results: Dict, analysis: Dict):
+        """Generate performance comparison graphs (notebook-style visualizations)."""
+        sns.set(style="whitegrid")
+
+        # 1. Convert nested results dict -> long-form DataFrame
+        rows = []
+        for proto_key in ["http2", "http3"]:
+            protocol_label = "HTTP/2" if proto_key == "http2" else "HTTP/3"
+            for url, metrics in results[proto_key].items():
+                # metrics like: {"latencies": {...}, "throughput": {...}, "ttfb": {...}, "success_rate": float}
+                for metric_name, metric_value in metrics.items():
+                    if isinstance(metric_value, dict) and 'mean' in metric_value:
+                        # metrics with stats dict: {"mean": ..., "median": ..., ...}
+                        rows.append({
+                            "protocol": protocol_label,
+                            "url": url,
+                            "metric": metric_name,
+                            "mean": metric_value.get("mean", None)
+                        })
+                    elif isinstance(metric_value, (int, float)):
+                        # success_rate or other simple numeric metrics
+                        rows.append({
+                            "protocol": protocol_label,
+                            "url": url,
+                            "metric": metric_name,
+                            "mean": metric_value
+                        })
+
+        df = pd.DataFrame(rows)
+
+        # Helper to plot a single metric
+        def plot_metric(metric_name: str, title: str, ylabel: str, filename_suffix: str):
+            plot_df = df[df["metric"] == metric_name]
+            if plot_df.empty:
+                return None  # nothing to plot for this metric
+
+            plt.figure(figsize=(10, 6))
+            sns.barplot(data=plot_df, x="url", y="mean", hue="protocol")
+            plt.title(title)
+            plt.xlabel("URL")
+            plt.ylabel(ylabel)
+            plt.xticks(rotation=45, ha="right")
+            plt.tight_layout()
+
+            out_path = os.path.join(
+                self.output_dir,
+                f"{filename_suffix}.png"
+            )
+            plt.savefig(out_path, dpi=300, bbox_inches="tight")
+            plt.close()
+            return out_path
+
+        saved_files = []
+
+        # 2. Latency (ms)
+        path = plot_metric(
+            metric_name="latencies",
+            title="Average Latency (HTTP/2 vs HTTP/3)",
+            ylabel="Latency (ms)",
+            filename_suffix="latency_comparison"
+        )
+        if path:
+            saved_files.append(path)
+
+        # 3. Throughput (your units, e.g. bytes/s or Mbps)
+        path = plot_metric(
+            metric_name="throughput",
+            title="Average Throughput (HTTP/2 vs HTTP/3)",
+            ylabel="Throughput",
+            filename_suffix="throughput_comparison"
+        )
+        if path:
+            saved_files.append(path)
+
+        # 4. TTFB (ms)
+        path = plot_metric(
+            metric_name="ttfb",
+            title="Time To First Byte (TTFB) (HTTP/2 vs HTTP/3)",
+            ylabel="TTFB (ms)",
+            filename_suffix="ttfb_comparison"
+        )
+        if path:
+            saved_files.append(path)
+
+        # 5. Success rate (%)
+        path = plot_metric(
+            metric_name="success_rate",
+            title="Success Rate (HTTP/2 vs HTTP/3)",
+            ylabel="Success Rate (%)",
+            filename_suffix="success_rate_comparison"
+        )
+        if path:
+            saved_files.append(path)
+
+        if saved_files:
+            print("  [OK] Performance graphs saved:")
+            for p in saved_files:
+                print(f"    - {p}")
+        else:
+            print("  [WARN] No graphs generated (no matching data).")

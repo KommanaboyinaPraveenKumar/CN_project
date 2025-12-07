@@ -65,7 +65,9 @@ def main():
         print("\n\nTest interrupted by user.")
         sys.exit(0)
     except Exception as e:
+        import traceback
         print(f"\nError: {e}")
+        traceback.print_exc()
         sys.exit(1)
 
 if __name__ == "__main__":

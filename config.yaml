@@ -3,6 +3,10 @@ test_config:
     - "https://cloudflare-quic.com"
     - "https://www.google.com"
     - "https://www.facebook.com"
+    - "https://example.com/"
+    - "https://www.youtube.com/"
+    - "https://www.instagram.com/"
+    - "https://http3.akamai.com/"
   
   iterations: 10
   timeout: 30
